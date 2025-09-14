@@ -1,4 +1,3 @@
-/* Animated gradient background */
 .animated-gradient {
   background: linear-gradient(-45deg, #ff6b6b, #f8c471, #6a89cc, #82e0aa);
   background-size: 400% 400%;
@@ -9,40 +8,4 @@
   0% { background-position: 0% 50%; }
   50% { background-position: 100% 50%; }
   100% { background-position: 0% 50%; }
-}
-
-/* Gradient border for cards */
-.gradient-card {
-  position: relative;
-  border-radius: 1rem; /* match card rounding */
-  overflow: hidden;
-  cursor: pointer;
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
-}
-
-.gradient-card::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 3px; /* border thickness */
-  background: linear-gradient(135deg, #ff6b6b, #f8c471, #6a89cc, #82e0aa);
-  background-size: 300% 300%;
-  animation: gradientShift 8s ease infinite;
-  -webkit-mask: 
-    linear-gradient(#fff 0 0) content-box, 
-    linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-          mask-composite: exclude;
-  z-index: 0;
-}
-
-.gradient-card:hover {
-  transform: scale(1.05);
-  box-shadow: 0 12px 30px rgba(0,0,0,0.15);
-}
-
-/* Extra highlight when selected */
-.gradient-card.selected::before {
-  background: linear-gradient(135deg, #00f2fe, #4facfe, #43e97b, #f9d423);
 }

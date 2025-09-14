@@ -1,47 +1,47 @@
 // src/pages/admin/AdminDashboard.jsx
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { adminSignOut, getAdminData } from '../../services/adminAuthService';
-import { getAllEvents, createEvent, updateEvent, deleteEvent } from '../../services/eventService';
-import LoadingSpinner from '../../components/common/LoadingSpinner';
-import ErrorMessage from '../../components/common/ErrorMessage';
-import SuccessMessage from '../../components/common/SuccessMessage';
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
+import { adminSignOut, getAdminData } from "../../services/adminAuthService";
+import { getAllEvents, createEvent, updateEvent, deleteEvent } from "../../services/eventService";
+import LoadingSpinner from "../../components/common/LoadingSpinner";
+import ErrorMessage from "../../components/common/ErrorMessage";
+import SuccessMessage from "../../components/common/SuccessMessage";
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState('events');
+  const [activeTab, setActiveTab] = useState("events");
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [showEventForm, setShowEventForm] = useState(false);
   const [editingEvent, setEditingEvent] = useState(null);
-  
+
   // Admin data
   const adminData = getAdminData();
-  
+
   // Event form state
   const [eventForm, setEventForm] = useState({
-    title: '',
-    description: '',
-    date: '',
-    time: '',
-    location: '',
-    maxParticipants: '',
-    category: 'Workshop',
-    requirements: ''
+    title: "",
+    description: "",
+    date: "",
+    time: "",
+    location: "",
+    maxParticipants: "",
+    category: "Workshop",
+    requirements: "",
   });
 
   useEffect(() => {
-    // Check if user is logged in as admin
-    const userRole = localStorage.getItem('userRole');
-    const adminToken = localStorage.getItem('adminToken');
-    
-    if (userRole !== 'admin' || !adminToken) {
-      navigate('/admin/login');
+    const userRole = localStorage.getItem("userRole");
+    const adminToken = localStorage.getItem("adminToken");
+
+    if (userRole !== "admin" || !adminToken) {
+      navigate("/admin/login");
       return;
     }
-    
+
     loadEvents();
   }, [navigate]);
 
@@ -52,11 +52,11 @@ const AdminDashboard = () => {
       if (result.success) {
         setEvents(result.data);
       } else {
-        setError('Failed to load events: ' + result.error);
+        setError("Failed to load events: " + result.error);
       }
     } catch (err) {
-      setError('Failed to load events');
-      console.error('Load events error:', err);
+      setError("Failed to load events");
+      console.error("Load events error:", err);
     } finally {
       setLoading(false);
     }
@@ -65,25 +65,26 @@ const AdminDashboard = () => {
   const handleLogout = async () => {
     const result = await adminSignOut();
     if (result.success) {
-      navigate('/admin/login');
+      navigate("/admin/login");
     }
   };
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setEventForm(prev => ({
+    setEventForm((prev) => ({
       ...prev,
-      [name]: value
+      [name]: value,
     }));
   };
 
   const validateEventForm = () => {
-    if (!eventForm.title.trim()) return 'Event title is required';
-    if (!eventForm.description.trim()) return 'Description is required';
-    if (!eventForm.date) return 'Event date is required';
-    if (!eventForm.time) return 'Event time is required';
-    if (!eventForm.location.trim()) return 'Location is required';
-    if (!eventForm.maxParticipants || eventForm.maxParticipants < 1) return 'Valid participant limit is required';
+    if (!eventForm.title.trim()) return "Event title is required";
+    if (!eventForm.description.trim()) return "Description is required";
+    if (!eventForm.date) return "Event date is required";
+    if (!eventForm.time) return "Event time is required";
+    if (!eventForm.location.trim()) return "Location is required";
+    if (!eventForm.maxParticipants || eventForm.maxParticipants < 1)
+      return "Valid participant limit is required";
     return null;
   };
 
@@ -95,29 +96,29 @@ const AdminDashboard = () => {
     }
 
     setLoading(true);
-    setError('');
+    setError("");
 
     try {
       const eventData = {
         ...eventForm,
         maxParticipants: parseInt(eventForm.maxParticipants),
-        status: 'active'
+        status: "active",
       };
 
       const result = await createEvent(eventData);
 
       if (result.success) {
-        setSuccess('Event created successfully!');
+        setSuccess("Event created successfully!");
         resetForm();
         setShowEventForm(false);
-        loadEvents(); // Reload events
-        setTimeout(() => setSuccess(''), 3000);
+        loadEvents();
+        setTimeout(() => setSuccess(""), 3000);
       } else {
-        setError(result.error || 'Failed to create event');
+        setError(result.error || "Failed to create event");
       }
     } catch (err) {
-      setError('Failed to create event');
-      console.error('Create event error:', err);
+      setError("Failed to create event");
+      console.error("Create event error:", err);
     } finally {
       setLoading(false);
     }
@@ -132,8 +133,8 @@ const AdminDashboard = () => {
       time: event.time,
       location: event.location,
       maxParticipants: event.maxParticipants.toString(),
-      category: event.category || 'Workshop',
-      requirements: event.requirements || ''
+      category: event.category || "Workshop",
+      requirements: event.requirements || "",
     });
     setShowEventForm(true);
   };
@@ -146,29 +147,29 @@ const AdminDashboard = () => {
     }
 
     setLoading(true);
-    setError('');
+    setError("");
 
     try {
       const eventData = {
         ...eventForm,
-        maxParticipants: parseInt(eventForm.maxParticipants)
+        maxParticipants: parseInt(eventForm.maxParticipants),
       };
 
       const result = await updateEvent(editingEvent.id, eventData);
 
       if (result.success) {
-        setSuccess('Event updated successfully!');
+        setSuccess("Event updated successfully!");
         resetForm();
         setShowEventForm(false);
         setEditingEvent(null);
         loadEvents();
-        setTimeout(() => setSuccess(''), 3000);
+        setTimeout(() => setSuccess(""), 3000);
       } else {
-        setError(result.error || 'Failed to update event');
+        setError(result.error || "Failed to update event");
       }
     } catch (err) {
-      setError('Failed to update event');
-      console.error('Update event error:', err);
+      setError("Failed to update event");
+      console.error("Update event error:", err);
     } finally {
       setLoading(false);
     }
@@ -181,15 +182,15 @@ const AdminDashboard = () => {
     try {
       const result = await deleteEvent(eventId);
       if (result.success) {
-        setSuccess('Event deleted successfully!');
+        setSuccess("Event deleted successfully!");
         loadEvents();
-        setTimeout(() => setSuccess(''), 3000);
+        setTimeout(() => setSuccess(""), 3000);
       } else {
-        setError(result.error || 'Failed to delete event');
+        setError(result.error || "Failed to delete event");
       }
     } catch (err) {
-      setError('Failed to delete event');
-      console.error('Delete event error:', err);
+      setError("Failed to delete event");
+      console.error("Delete event error:", err);
     } finally {
       setLoading(false);
     }
@@ -197,17 +198,17 @@ const AdminDashboard = () => {
 
   const resetForm = () => {
     setEventForm({
-      title: '',
-      description: '',
-      date: '',
-      time: '',
-      location: '',
-      maxParticipants: '',
-      category: 'Workshop',
-      requirements: ''
+      title: "",
+      description: "",
+      date: "",
+      time: "",
+      location: "",
+      maxParticipants: "",
+      category: "Workshop",
+      requirements: "",
     });
     setEditingEvent(null);
-    setError('');
+    setError("");
   };
 
   const handleCancelForm = () => {
@@ -216,32 +217,27 @@ const AdminDashboard = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gradient-to-br from-indigo-100 via-purple-100 to-pink-100">
       {/* Header */}
-      <header className="bg-white shadow-sm border-b">
+      <header className="bg-gradient-to-r from-indigo-600 to-purple-600 shadow-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
-            <div className="flex items-center">
-              <h1 className="text-xl font-semibold text-gray-900">Admin Dashboard</h1>
-            </div>
-            
+            <h1 className="text-xl font-bold text-white">✨ Admin Dashboard</h1>
+
             <div className="flex items-center space-x-4">
-              <div className="flex items-center space-x-2">
-                <div className="w-8 h-8 bg-indigo-600 rounded-full flex items-center justify-center">
+              <div className="flex items-center space-x-2 bg-white/20 px-3 py-1 rounded-full">
+                <div className="w-8 h-8 bg-indigo-700 rounded-full flex items-center justify-center">
                   <span className="text-white text-sm font-medium">
-                    {adminData?.displayName?.charAt(0) || 'A'}
+                    {adminData?.displayName?.charAt(0) || "A"}
                   </span>
                 </div>
-                <span className="text-sm text-gray-700">{adminData?.displayName || 'Admin'}</span>
+                <span className="text-sm text-white">{adminData?.displayName || "Admin"}</span>
               </div>
               <button
                 onClick={handleLogout}
-                className="flex items-center space-x-1 px-3 py-2 text-sm text-gray-600 hover:text-gray-900 border border-gray-300 rounded-lg"
+                className="px-3 py-2 bg-white text-indigo-600 rounded-lg shadow hover:bg-gray-100 transition"
               >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                </svg>
-                <span>Logout</span>
+                Logout
               </button>
             </div>
           </div>
@@ -249,87 +245,60 @@ const AdminDashboard = () => {
       </header>
 
       {/* Main Content */}
-      <div className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
-        {/* Success/Error Messages */}
-        {success && (
-          <SuccessMessage 
-            message={success} 
-            onClose={() => setSuccess('')} 
-          />
-        )}
-        
-        {error && (
-          <ErrorMessage 
-            message={error} 
-            onClose={() => setError('')} 
-          />
-        )}
+      <motion.div
+        className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8"
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6 }}
+      >
+        {/* Alerts */}
+        {success && <SuccessMessage message={success} onClose={() => setSuccess("")} />}
+        {error && <ErrorMessage message={error} onClose={() => setError("")} />}
 
-        {/* Dashboard Stats */}
+        {/* Stats */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          <div className="bg-white p-6 rounded-lg shadow">
-            <div className="flex items-center">
-              <div className="flex-shrink-0">
-                <svg className="h-8 w-8 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3a2 2 0 012-2h4a2 2 0 012 2v4m-6 4v8m6-8v8" />
-                </svg>
-              </div>
-              <div className="ml-4">
-                <p className="text-sm font-medium text-gray-600">Total Events</p>
-                <p className="text-2xl font-bold text-gray-900">{events.length}</p>
-              </div>
-            </div>
-          </div>
-          
-          <div className="bg-white p-6 rounded-lg shadow">
-            <div className="flex items-center">
-              <div className="flex-shrink-0">
-                <svg className="h-8 w-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z" />
-                </svg>
-              </div>
-              <div className="ml-4">
-                <p className="text-sm font-medium text-gray-600">Active Events</p>
-                <p className="text-2xl font-bold text-gray-900">
-                  {events.filter(e => e.status === 'active').length}
-                </p>
-              </div>
-            </div>
-          </div>
-          
-          <div className="bg-white p-6 rounded-lg shadow">
-            <div className="flex items-center">
-              <div className="flex-shrink-0">
-                <svg className="h-8 w-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                </svg>
-              </div>
-              <div className="ml-4">
-                <p className="text-sm font-medium text-gray-600">Total Capacity</p>
-                <p className="text-2xl font-bold text-gray-900">
-                  {events.reduce((sum, e) => sum + (e.maxParticipants || 0), 0)}
-                </p>
-              </div>
-            </div>
-          </div>
+          {[
+            { label: "Total Events", value: events.length, color: "from-indigo-500 to-indigo-700" },
+            {
+              label: "Active Events",
+              value: events.filter((e) => e.status === "active").length,
+              color: "from-green-500 to-green-700",
+            },
+            {
+              label: "Total Capacity",
+              value: events.reduce((sum, e) => sum + (e.maxParticipants || 0), 0),
+              color: "from-pink-500 to-pink-700",
+            },
+          ].map((stat, i) => (
+            <motion.div
+              key={i}
+              className={`p-6 rounded-2xl shadow-lg text-white bg-gradient-to-r ${stat.color}`}
+              whileHover={{ scale: 1.05 }}
+              transition={{ type: "spring", stiffness: 200 }}
+            >
+              <p className="text-sm opacity-80">{stat.label}</p>
+              <p className="text-3xl font-bold">{stat.value}</p>
+            </motion.div>
+          ))}
         </div>
 
-        {/* Events Management Section */}
-        <div className="bg-white shadow rounded-lg">
-          <div className="px-6 py-4 border-b border-gray-200">
-            <div className="flex justify-between items-center">
-              <h2 className="text-lg font-medium text-gray-900">Event Management</h2>
-              <button
-                onClick={() => setShowEventForm(true)}
-                className="flex items-center space-x-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition-colors"
-              >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                </svg>
-                <span>Create Event</span>
+        {/* Events Section */}
+        <motion.div
+          className="bg-white/80 backdrop-blur-md shadow-xl rounded-2xl p-6"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3 }}
+        >
+          <div className="flex justify-between items-center mb-4">
+            <h2 className="text-lg font-bold text-indigo-700">📅 Event Management</h2>
+            <button
+              onClick={() => setShowEventForm(true)}
+              className="px-4 py-2 bg-indigo-600 text-white rounded-lg shadow hover:bg-indigo-700 transition"
+            >
+              + Create Event
               </button>
             </div>
-          </div>
+          {/* </div> */}
 
           {/* Event Form */}
           {showEventForm && (
@@ -551,8 +520,8 @@ const AdminDashboard = () => {
               </div>
             )}
           </div>
-        </div>
-      </div>
+        </motion.div>
+      </motion.div>
     </div>
   );
 };

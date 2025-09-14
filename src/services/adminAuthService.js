@@ -8,7 +8,7 @@ import { auth, googleProvider, githubProvider, db } from './firebase';
 
 // Define admin emails - REPLACE WITH YOUR ACTUAL EMAIL
 const ADMIN_EMAILS = [
-  'admin@example.com',
+  'fatimaarshad091@gmail.com',
   'banozahid1397@gmail.com',  // Replace with your actual Gmail
   'admin@hackathon-9aa20.firebaseapp.com'
 ];

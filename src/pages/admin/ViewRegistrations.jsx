@@ -1,6 +1,7 @@
 // src/pages/admin/ViewRegistrations.jsx
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { getAuth } from 'firebase/auth';
 import { listenToRegistrations, updateRegistrationStatus } from '../../services/registrationService';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import ErrorMessage from '../../components/common/ErrorMessage';
@@ -15,6 +16,9 @@ const ViewRegistrations = () => {
   const [selectedEvent, setSelectedEvent] = useState('all');
   const [sortBy, setSortBy] = useState('newest');
 
+  const auth = getAuth();
+  const currentAdmin = auth.currentUser;
+
   useEffect(() => {
     let unsubscribe = null;
 
@@ -22,7 +26,12 @@ const ViewRegistrations = () => {
       try {
         unsubscribe = listenToRegistrations((result) => {
           if (result.success) {
-            setRegistrations(result.data);
+            // ✅ filter only those registrations where eventAdminId === currentAdmin.uid
+            const filtered = result.data.filter(
+              reg => reg.eventAdminId === currentAdmin?.uid
+            );
+
+            setRegistrations(filtered);
             setError('');
           } else {
             setError(result.error || 'Failed to load registrations');
@@ -42,36 +51,31 @@ const ViewRegistrations = () => {
     };
 
     setupListener();
-
     return () => {
       if (unsubscribe) unsubscribe();
     };
-  }, []);
+  }, [currentAdmin]);
 
   // Get unique events for filter dropdown
   const uniqueEvents = [...new Set(registrations.map(reg => reg.eventTitle))];
 
-  // Filter and sort registrations
+  // Filter + sort
   const filteredRegistrations = registrations
     .filter(reg => {
       const matchesSearch = reg.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                           reg.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                           reg.eventTitle.toLowerCase().includes(searchTerm.toLowerCase());
+        reg.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        reg.eventTitle.toLowerCase().includes(searchTerm.toLowerCase());
+
       const matchesEvent = selectedEvent === 'all' || reg.eventTitle === selectedEvent;
       return matchesSearch && matchesEvent;
     })
     .sort((a, b) => {
       switch (sortBy) {
-        case 'newest':
-          return new Date(b.timestamp) - new Date(a.timestamp);
-        case 'oldest':
-          return new Date(a.timestamp) - new Date(b.timestamp);
-        case 'name':
-          return a.name.localeCompare(b.name);
-        case 'event':
-          return a.eventTitle.localeCompare(b.eventTitle);
-        default:
-          return 0;
+        case 'newest': return new Date(b.timestamp) - new Date(a.timestamp);
+        case 'oldest': return new Date(a.timestamp) - new Date(b.timestamp);
+        case 'name': return a.name.localeCompare(b.name);
+        case 'event': return a.eventTitle.localeCompare(b.eventTitle);
+        default: return 0;
       }
     });
 
@@ -140,7 +144,7 @@ const ViewRegistrations = () => {
     return `${diffInDays}d ago`;
   };
 
-  if (loading) {
+    if (loading) {
     return (
       <div className="flex justify-center items-center min-h-[400px]">
         <LoadingSpinner size="large" text="Loading registrations..." />

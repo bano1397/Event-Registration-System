@@ -1,7 +1,7 @@
 // src/pages/RoleSelection.jsx
 import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
-import './RoleSelection.css'; // custom CSS for gradient background + borders
+import './RoleSelection.css'; // custom CSS for gradient animation
 
 const RoleSelection = () => {
   const navigate = useNavigate();
@@ -39,10 +39,12 @@ const RoleSelection = () => {
         <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
           {/* User Role Card */}
           <div 
-            className={`gradient-card ${selectedRole === 'user' ? 'selected' : ''}`}
+            className={`bg-white rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer transform hover:scale-105 ${
+              selectedRole === 'user' ? 'ring-4 ring-green-400' : ''
+            }`}
             onClick={() => handleRoleSelection('user')}
           >
-            <div className="p-8 text-center relative z-10 bg-white rounded-2xl">
+            <div className="p-8 text-center">
               <div className="inline-flex items-center justify-center w-24 h-24 bg-green-100 rounded-full mb-6 shadow-inner">
                 <svg className="w-12 h-12 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} 
@@ -71,10 +73,12 @@ const RoleSelection = () => {
 
           {/* Admin Role Card */}
           <div 
-            className={`gradient-card ${selectedRole === 'admin' ? 'selected' : ''}`}
+            className={`bg-white rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer transform hover:scale-105 ${
+              selectedRole === 'admin' ? 'ring-4 ring-blue-400' : ''
+            }`}
             onClick={() => handleRoleSelection('admin')}
           >
-            <div className="p-8 text-center relative z-10 bg-white rounded-2xl">
+            <div className="p-8 text-center">
               <div className="inline-flex items-center justify-center w-24 h-24 bg-blue-100 rounded-full mb-6 shadow-inner">
                 <svg className="w-12 h-12 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} 
