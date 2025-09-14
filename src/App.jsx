@@ -1,18 +1,7 @@
-import { BrowserRouter } from 'react-router-dom';
-import AppRoutes from './routes/AppRoutes';
-import { AuthProvider } from './context/AuthContext';
-import './styles/index.css';
+import AppRoutes from "./routes/AppRoutes";
 
 function App() {
-  return (
-    <BrowserRouter>
-      <AuthProvider>
-      <div className="App">
-        <AppRoutes />
-      </div>
-      </AuthProvider>
-    </BrowserRouter>
-  );
+  return <AppRoutes />;   // ✅ no BrowserRouter here
 }
 
 export default App;

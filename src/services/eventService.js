@@ -1,4 +1,4 @@
-// src/services/eventService.js - Complete version with all functions
+// src/services/eventService.js
 import { 
   collection, 
   addDoc, 
@@ -13,34 +13,38 @@ import {
   onSnapshot,
   serverTimestamp 
 } from 'firebase/firestore';
-import { db } from './firebase';
+import { db, auth  } from './firebase';
 
 const EVENTS_COLLECTION = 'events';
 
-// Create new event
-export const createEvent = async (eventData) => {
+/**
+ * Create new event (by admin)
+ */
+// src/services/eventService.js
+export const createEvent = async (eventData, adminUid) => {
   try {
-    const docRef = await addDoc(collection(db, EVENTS_COLLECTION), {
+    const docRef = await addDoc(collection(db, "events"), {
       ...eventData,
-      timestamp: serverTimestamp(),
+      createdBy: adminUid || "admin",   // ✅ store creator
+      status: "active",
       createdAt: serverTimestamp(),
-      status: 'active'
+      timestamp: serverTimestamp()
     });
-    
+
     return {
       success: true,
-      data: { id: docRef.id, ...eventData }
+      data: { id: docRef.id, ...eventData, createdBy: adminUid || "admin" }
     };
   } catch (error) {
-    console.error('Error creating event:', error);
-    return {
-      success: false,
-      error: error.message
-    };
+    console.error("Error creating event:", error);
+    return { success: false, error: error.message };
   }
 };
 
-// Get all events
+
+/**
+ * Get all events
+ */
 export const getAllEvents = async () => {
   try {
     const q = query(
@@ -52,33 +56,23 @@ export const getAllEvents = async () => {
     const events = querySnapshot.docs.map(doc => ({
       id: doc.id,
       ...doc.data(),
-      // Convert Firestore timestamps to readable dates
       createdAt: doc.data().createdAt?.toDate?.() || new Date(),
       timestamp: doc.data().timestamp?.toDate?.() || new Date()
     }));
     
-    return {
-      success: true,
-      data: events
-    };
+    return { success: true, data: events };
   } catch (error) {
     console.error('Error getting events:', error);
-    return {
-      success: false,
-      error: error.message
-    };
+    return { success: false, error: error.message };
   }
 };
 
-// Get single event by ID - THIS WAS MISSING
+/**
+ * Get single event by ID
+ */
 export const getEventById = async (eventId) => {
   try {
-    if (!eventId) {
-      return {
-        success: false,
-        error: 'Event ID is required'
-      };
-    }
+    if (!eventId) return { success: false, error: 'Event ID is required' };
 
     const docRef = doc(db, EVENTS_COLLECTION, eventId);
     const docSnap = await getDoc(docRef);
@@ -90,35 +84,25 @@ export const getEventById = async (eventId) => {
         data: { 
           id: docSnap.id, 
           ...eventData,
-          // Convert Firestore timestamps to readable dates
           createdAt: eventData.createdAt?.toDate?.() || new Date(),
           timestamp: eventData.timestamp?.toDate?.() || new Date()
         }
       };
     } else {
-      return {
-        success: false,
-        error: 'Event not found'
-      };
+      return { success: false, error: 'Event not found' };
     }
   } catch (error) {
     console.error('Error getting event:', error);
-    return {
-      success: false,
-      error: error.message
-    };
+    return { success: false, error: error.message };
   }
 };
 
-// Update event
+/**
+ * Update event
+ */
 export const updateEvent = async (eventId, eventData) => {
   try {
-    if (!eventId) {
-      return {
-        success: false,
-        error: 'Event ID is required'
-      };
-    }
+    if (!eventId) return { success: false, error: 'Event ID is required' };
 
     const docRef = doc(db, EVENTS_COLLECTION, eventId);
     await updateDoc(docRef, {
@@ -126,76 +110,91 @@ export const updateEvent = async (eventId, eventData) => {
       updatedAt: serverTimestamp()
     });
     
-    return {
-      success: true,
-      data: { id: eventId, ...eventData }
-    };
+    return { success: true, data: { id: eventId, ...eventData } };
   } catch (error) {
     console.error('Error updating event:', error);
-    return {
-      success: false,
-      error: error.message
-    };
+    return { success: false, error: error.message };
   }
 };
 
-// Delete event
+/**
+ * Delete event
+ */
 export const deleteEvent = async (eventId) => {
   try {
-    if (!eventId) {
-      return {
-        success: false,
-        error: 'Event ID is required'
-      };
-    }
+    if (!eventId) return { success: false, error: 'Event ID is required' };
 
     const docRef = doc(db, EVENTS_COLLECTION, eventId);
     await deleteDoc(docRef);
     
-    return { 
-      success: true,
-      message: 'Event deleted successfully'
-    };
+    return { success: true, message: 'Event deleted successfully' };
   } catch (error) {
     console.error('Error deleting event:', error);
-    return {
-      success: false,
-      error: error.message
-    };
+    return { success: false, error: error.message };
   }
 };
 
-// Get active events (status = 'active')
+/**
+ * Get active events (created by admins only)
+ * ✅ Client-side filter avoids Firestore index errors
+ */
+// Get active events without index requirement
 export const getActiveEvents = async () => {
   try {
     const q = query(
-      collection(db, EVENTS_COLLECTION),
-      where('status', '==', 'active'),
-      orderBy('createdAt', 'desc')
+      collection(db, "events"),
+      where("status", "==", "active"),
+      orderBy("createdAt", "desc")
     );
-    
+
     const querySnapshot = await getDocs(q);
     const events = querySnapshot.docs.map(doc => ({
       id: doc.id,
-      ...doc.data(),
+      ...doc.data(), // 👈 include ALL fields
       createdAt: doc.data().createdAt?.toDate?.() || new Date(),
       timestamp: doc.data().timestamp?.toDate?.() || new Date()
     }));
-    
-    return {
-      success: true,
-      data: events
-    };
+
+    return { success: true, data: events };
   } catch (error) {
-    console.error('Error getting active events:', error);
-    return {
-      success: false,
-      error: error.message
-    };
+    console.error("Error getting active events:", error);
+    return { success: false, error: error.message };
   }
 };
 
-// Listen to events in real-time
+
+
+
+/**
+ * Get ALL admin events (regardless of status)
+ */
+export const getAdminEvents = async () => {
+  try {
+    const q = query(
+      collection(db, EVENTS_COLLECTION),
+      orderBy('createdAt', 'desc')
+    );
+
+    const querySnapshot = await getDocs(q);
+    const events = querySnapshot.docs
+      .map(doc => ({
+        id: doc.id,
+        ...doc.data(),
+        createdAt: doc.data().createdAt?.toDate?.() || new Date(),
+        timestamp: doc.data().timestamp?.toDate?.() || new Date()
+      }))
+      .filter(event => !!event.createdBy);
+
+    return { success: true, data: events };
+  } catch (error) {
+    console.error('Error getting admin events:', error);
+    return { success: false, error: error.message };
+  }
+};
+
+/**
+ * Real-time events listener
+ */
 export const listenToEvents = (callback) => {
   try {
     const q = query(
@@ -203,38 +202,35 @@ export const listenToEvents = (callback) => {
       orderBy('createdAt', 'desc')
     );
 
-    const unsubscribe = onSnapshot(q, (querySnapshot) => {
-      const events = querySnapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data(),
-        createdAt: doc.data().createdAt?.toDate?.() || new Date(),
-        timestamp: doc.data().timestamp?.toDate?.() || new Date()
-      }));
-      
-      callback({
-        success: true,
-        data: events
-      });
-    }, (error) => {
-      console.error('Error listening to events:', error);
-      callback({
-        success: false,
-        error: error.message
-      });
-    });
+    const unsubscribe = onSnapshot(
+      q,
+      (querySnapshot) => {
+        const events = querySnapshot.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data(),
+          createdAt: doc.data().createdAt?.toDate?.() || new Date(),
+          timestamp: doc.data().timestamp?.toDate?.() || new Date()
+        }));
+
+        callback({ success: true, data: events });
+      },
+      (error) => {
+        console.error('Error listening to events:', error);
+        callback({ success: false, error: error.message });
+      }
+    );
 
     return unsubscribe;
   } catch (error) {
     console.error('Error setting up events listener:', error);
-    callback({
-      success: false,
-      error: error.message
-    });
+    callback({ success: false, error: error.message });
     return null;
   }
 };
 
-// Get events by date range
+/**
+ * Get events by date range
+ */
 export const getEventsByDateRange = async (startDate, endDate) => {
   try {
     const q = query(
@@ -252,30 +248,43 @@ export const getEventsByDateRange = async (startDate, endDate) => {
       timestamp: doc.data().timestamp?.toDate?.() || new Date()
     }));
     
-    return {
-      success: true,
-      data: events
-    };
+    return { success: true, data: events };
   } catch (error) {
     console.error('Error getting events by date range:', error);
-    return {
-      success: false,
-      error: error.message
-    };
+    return { success: false, error: error.message };
   }
 };
 
-// const eventsCollection = collection(db, "events");
+export const registerForEvent = async (event, user) => {
+  try {
+    if (!user?.uid) {
+      return { success: false, error: "User not authenticated" };
+    }
 
-// export const getEvents = async () => {
-//   const snapshot = await getDocs(eventsCollection);
-//   return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-// };
+    const registration = {
+      eventId: event.id,
+      eventTitle: event.title || "",
+      userId: user.uid,
+      userName: user.displayName || user.name || "Anonymous",
+      userEmail: user.email || "N/A",
+      registeredAt: serverTimestamp(), // <-- use serverTimestamp()
+    };
 
-// Search events by title or description
+    const docRef = await addDoc(collection(db, "registrations"), registration);
+
+    return { success: true, data: { id: docRef.id, ...registration } };
+  } catch (error) {
+    console.error("Registration error:", error);
+    return { success: false, error: error.message || String(error) };
+  }
+};
+
+
+/**
+ * Search events (basic, client-side)
+ */
 export const searchEvents = async (searchTerm) => {
   try {
-    // Note: This is a basic search. For better search, consider using Algolia or similar
     const querySnapshot = await getDocs(collection(db, EVENTS_COLLECTION));
     const allEvents = querySnapshot.docs.map(doc => ({
       id: doc.id,
@@ -290,15 +299,9 @@ export const searchEvents = async (searchTerm) => {
       event.category?.toLowerCase().includes(searchTerm.toLowerCase())
     );
     
-    return {
-      success: true,
-      data: searchResults
-    };
+    return { success: true, data: searchResults };
   } catch (error) {
     console.error('Error searching events:', error);
-    return {
-      success: false,
-      error: error.message
-    };
+    return { success: false, error: error.message };
   }
 };

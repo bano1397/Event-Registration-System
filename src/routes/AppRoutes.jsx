@@ -11,6 +11,8 @@ import AdminLogin from '../pages/admin/AdminLogin';
 import AdminDashboard from '../pages/admin/AdminDashboard';
 import ViewRegistrations from '../pages/admin/ViewRegistrations';
 import ProtectedRoute from './ProtectedRoute';
+import LoginPage from '../pages/user/LoginPage';
+
 
 const AppRoutes = () => {
   return (
@@ -19,13 +21,15 @@ const AppRoutes = () => {
       <Route path="/" element={<RoleSelection />} />
       
       {/* User Routes */}
-      <Route path="/user" element={<UserLayout />}>
-        <Route index element={<Navigate to="/user/home" replace />} />
-        <Route path="home" element={<HomePage />} />
-        <Route path="events" element={<EventsListPage />} />
-        <Route path="register/:eventId" element={<RegisterPage />} />
-        <Route path="success" element={<SuccessPage />} />
-      </Route>
+<Route path="/user" element={<UserLayout />}>
+  <Route index element={<Navigate to="/user/home" replace />} />
+  <Route path="home" element={<HomePage />} />
+  <Route path="events" element={<EventsListPage />} />
+  <Route path="register/:eventId" element={<RegisterPage />} />
+  <Route path="login" element={<LoginPage />} />   {/* ✅ fixed */}
+  <Route path="success" element={<SuccessPage />} />
+</Route>
+
 
       {/* Admin Routes */}
       <Route path="/admin" element={<AdminLayout />}>

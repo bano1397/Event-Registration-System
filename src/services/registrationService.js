@@ -3,125 +3,90 @@ import {
   collection, 
   addDoc, 
   getDocs, 
-  doc, 
-  getDoc, 
-  updateDoc, 
   query, 
-  orderBy, 
-  where,
-  onSnapshot,
+  where, 
   serverTimestamp,
-  increment
+  onSnapshot,
+  doc,
+  updateDoc
 } from 'firebase/firestore';
 import { db } from './firebase';
+import { getEventById } from './eventService';
 
 const REGISTRATIONS_COLLECTION = 'registrations';
-const EVENTS_COLLECTION = 'events';
 
-// Submit new registration
-export const submitRegistration = async (registrationData) => {
+// ✅ Create new registration
+export const createRegistration = async (registrationData) => {
   try {
-    // Create registration record
-    const registration = {
-      ...registrationData,
-      status: 'pending',
-      registrationId: generateRegistrationId(),
-      timestamp: serverTimestamp()
-    };
+    const { eventId, userId, name, email, phone } = registrationData;
 
-    const docRef = await addDoc(collection(db, REGISTRATIONS_COLLECTION), registration);
-    
-    // Update event registered count
-    if (registrationData.eventId) {
-      const eventRef = doc(db, EVENTS_COLLECTION, registrationData.eventId);
-      await updateDoc(eventRef, {
-        registeredCount: increment(1)
-      });
+    if (!eventId || !userId) {
+      return { success: false, error: 'Event ID and User ID are required' };
     }
-    
-    return {
-      success: true,
-      data: {
-        registrationId: registration.registrationId,
-        id: docRef.id
-      }
-    };
-  } catch (error) {
-    console.error('Error submitting registration:', error);
-    return {
-      success: false,
-      error: error.message
-    };
-  }
-};
 
-// Get all registrations
-export const getAllRegistrations = async () => {
-  try {
-    const q = query(
-      collection(db, REGISTRATIONS_COLLECTION), 
-      orderBy('timestamp', 'desc')
-    );
-    
-    const querySnapshot = await getDocs(q);
-    const registrations = [];
-    
-    querySnapshot.forEach((doc) => {
-      const data = doc.data();
-      registrations.push({
-        id: doc.id,
-        ...data,
-        // Convert Firestore timestamp to JavaScript Date
-        timestamp: data.timestamp?.toDate?.() || data.timestamp
-      });
+    // Step 1: Validate event
+    const eventResponse = await getEventById(eventId);
+    if (!eventResponse.success) {
+      return { success: false, error: 'Event does not exist' };
+    }
+
+    const eventData = eventResponse.data;
+
+    // Step 2: Ensure event is admin-created
+    if (!eventData.createdBy) {
+      return { success: false, error: 'This event is not valid for registration' };
+    }
+
+    // Step 3: Ensure event is active
+    if (eventData.status !== 'active') {
+      return { success: false, error: 'This event is not active anymore' };
+    }
+
+    // Step 4: Save registration
+    const docRef = await addDoc(collection(db, REGISTRATIONS_COLLECTION), {
+      eventId,
+      userId,
+      name,
+      email,
+      phone,
+      status: 'pending', // default
+      eventTitle: eventData.title || 'Untitled Event',
+      timestamp: serverTimestamp()
     });
-    
-    return {
-      success: true,
-      data: registrations
-    };
+
+    return { success: true, data: { id: docRef.id, ...registrationData } };
   } catch (error) {
-    console.error('Error fetching registrations:', error);
-    return {
-      success: false,
-      error: error.message
-    };
+    console.error('Error creating registration:', error);
+    return { success: false, error: error.message };
   }
 };
 
-// Listen to registrations (real-time)
-export const listenToRegistrations = (callback) => {
+// ✅ Real-time listener
+export const listenToRegistrations = (callback, eventId = null) => {
   try {
-    const q = query(
-      collection(db, REGISTRATIONS_COLLECTION), 
-      orderBy('timestamp', 'desc')
-    );
-    
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const registrations = [];
-      
-      snapshot.forEach((doc) => {
-        const data = doc.data();
-        registrations.push({
+    let q = collection(db, REGISTRATIONS_COLLECTION);
+
+    if (eventId) {
+      q = query(q, where('eventId', '==', eventId));
+    }
+
+    const unsubscribe = onSnapshot(
+      q,
+      (querySnapshot) => {
+        const registrations = querySnapshot.docs.map((doc) => ({
           id: doc.id,
-          ...data,
-          // Convert Firestore timestamp to JavaScript Date
-          timestamp: data.timestamp?.toDate?.() || data.timestamp
-        });
-      });
-      
-      callback({
-        success: true,
-        data: registrations
-      });
-    }, (error) => {
-      console.error('Registrations listener error:', error);
-      callback({
-        success: false,
-        error: error.message
-      });
-    });
-    
+          ...doc.data(),
+          timestamp: doc.data().timestamp?.toDate?.() || new Date(),
+        }));
+
+        callback({ success: true, data: registrations });
+      },
+      (error) => {
+        console.error('Error listening to registrations:', error);
+        callback({ success: false, error: error.message });
+      }
+    );
+
     return unsubscribe;
   } catch (error) {
     console.error('Error setting up registrations listener:', error);
@@ -129,154 +94,59 @@ export const listenToRegistrations = (callback) => {
   }
 };
 
-// Update registration status
+// ✅ Update registration status
 export const updateRegistrationStatus = async (registrationId, newStatus) => {
   try {
-    const docRef = doc(db, REGISTRATIONS_COLLECTION, registrationId);
-    await updateDoc(docRef, {
-      status: newStatus,
-      updatedAt: serverTimestamp()
-    });
-    
-    return {
-      success: true,
-      message: `Registration ${newStatus} successfully!`
-    };
+    const registrationRef = doc(db, REGISTRATIONS_COLLECTION, registrationId);
+    await updateDoc(registrationRef, { status: newStatus });
+
+    return { success: true };
   } catch (error) {
     console.error('Error updating registration status:', error);
-    return {
-      success: false,
-      error: error.message
-    };
+    return { success: false, error: error.message };
   }
 };
 
-// Get registrations by event
+// ✅ Get registrations by event
 export const getRegistrationsByEvent = async (eventId) => {
   try {
     const q = query(
-      collection(db, REGISTRATIONS_COLLECTION), 
-      where('eventId', '==', eventId),
-      orderBy('timestamp', 'desc')
+      collection(db, REGISTRATIONS_COLLECTION),
+      where('eventId', '==', eventId)
     );
-    
     const querySnapshot = await getDocs(q);
-    const registrations = [];
-    
-    querySnapshot.forEach((doc) => {
-      const data = doc.data();
-      registrations.push({
-        id: doc.id,
-        ...data,
-        timestamp: data.timestamp?.toDate?.() || data.timestamp
-      });
-    });
-    
-    return {
-      success: true,
-      data: registrations
-    };
+
+    const registrations = querySnapshot.docs.map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+      timestamp: doc.data().timestamp?.toDate?.() || new Date(),
+    }));
+
+    return { success: true, data: registrations };
   } catch (error) {
-    console.error('Error fetching event registrations:', error);
-    return {
-      success: false,
-      error: error.message
-    };
+    console.error('Error getting registrations:', error);
+    return { success: false, error: error.message };
   }
 };
 
-// Get registration by ID
-export const getRegistrationById = async (registrationId) => {
-  try {
-    const docRef = doc(db, REGISTRATIONS_COLLECTION, registrationId);
-    const docSnap = await getDoc(docRef);
-    
-    if (docSnap.exists()) {
-      const data = docSnap.data();
-      return {
-        success: true,
-        data: {
-          id: docSnap.id,
-          ...data,
-          timestamp: data.timestamp?.toDate?.() || data.timestamp
-        }
-      };
-    } else {
-      return {
-        success: false,
-        error: 'Registration not found'
-      };
-    }
-  } catch (error) {
-    console.error('Error fetching registration:', error);
-    return {
-      success: false,
-      error: error.message
-    };
-  }
-};
-
-// Generate unique registration ID
-const generateRegistrationId = () => {
-  const timestamp = Date.now();
-  const random = Math.floor(Math.random() * 1000);
-  return `REG-${timestamp}-${random}`;
-};
-
-// Get registration stats
-export const getRegistrationStats = async () => {
-  try {
-    const registrations = await getAllRegistrations();
-    
-    if (!registrations.success) {
-      throw new Error(registrations.error);
-    }
-    
-    const data = registrations.data;
-    const stats = {
-      total: data.length,
-      confirmed: data.filter(r => r.status === 'confirmed').length,
-      pending: data.filter(r => r.status === 'pending').length,
-      recent: data.slice(0, 5) // Last 5 registrations
-    };
-    
-    return {
-      success: true,
-      data: stats
-    };
-  } catch (error) {
-    console.error('Error calculating registration stats:', error);
-    return {
-      success: false,
-      error: error.message
-    };
-  }
-};
-
-// Check if email is already registered for an event
-export const checkExistingRegistration = async (email, eventId) => {
+// ✅ Get registrations by user
+export const getRegistrationsByUser = async (userId) => {
   try {
     const q = query(
       collection(db, REGISTRATIONS_COLLECTION),
-      where('email', '==', email.toLowerCase()),
-      where('eventId', '==', eventId)
+      where('userId', '==', userId)
     );
-    
     const querySnapshot = await getDocs(q);
-    
-    return {
-      success: true,
-      exists: !querySnapshot.empty,
-      data: querySnapshot.empty ? null : {
-        id: querySnapshot.docs[0].id,
-        ...querySnapshot.docs[0].data()
-      }
-    };
+
+    const registrations = querySnapshot.docs.map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+      timestamp: doc.data().timestamp?.toDate?.() || new Date(),
+    }));
+
+    return { success: true, data: registrations };
   } catch (error) {
-    console.error('Error checking existing registration:', error);
-    return {
-      success: false,
-      error: error.message
-    };
+    console.error('Error getting user registrations:', error);
+    return { success: false, error: error.message };
   }
 };

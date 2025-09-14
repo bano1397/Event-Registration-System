@@ -1,4 +1,4 @@
-// src/pages/admin/ViewRegistrations.jsx - Real-time Firebase Integration
+// src/pages/admin/ViewRegistrations.jsx
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { listenToRegistrations, updateRegistrationStatus } from '../../services/registrationService';
@@ -18,7 +18,6 @@ const ViewRegistrations = () => {
   useEffect(() => {
     let unsubscribe = null;
 
-    // Set up real-time listener for registrations
     const setupListener = async () => {
       try {
         unsubscribe = listenToRegistrations((result) => {
@@ -44,11 +43,8 @@ const ViewRegistrations = () => {
 
     setupListener();
 
-    // Cleanup listener on component unmount
     return () => {
-      if (unsubscribe) {
-        unsubscribe();
-      }
+      if (unsubscribe) unsubscribe();
     };
   }, []);
 

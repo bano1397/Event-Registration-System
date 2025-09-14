@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { getEventById } from '../../services/eventService';
-import { submitRegistration } from '../../services/registrationService';
+import { createRegistration } from '../../services/registrationService';
 import { userLogin } from '../../services/authService'; // Changed import name
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import ErrorMessage from '../../components/common/ErrorMessage';
@@ -134,7 +134,7 @@ const RegisterPage = () => {
         eventTitle: formData.eventTitle
       };
 
-      const result = await submitRegistration(registrationData);
+const result = await createRegistration(registrationData);
 
       if (result.success) {
         setSuccess('Registration successful! Redirecting to confirmation page...');
